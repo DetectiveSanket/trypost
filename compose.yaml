@@ -16,23 +16,15 @@ services:
             TRYPOST_DOCKER_BOOTSTRAP: '1'
             UID: ${UID:-1000}
             GID: ${GID:-1000}
-            # Real env vars take precedence over .env.testing (which pins
-            # DB_HOST=127.0.0.1, DB_USERNAME=root). Without these, the test
-            # suite can't see Postgres / Redis from inside the container.
-            DB_HOST: pgsql
-            DB_USERNAME: postgres
-            REDIS_HOST: redis
+            DB_HOST: ${DB_HOST:-pgsql}
+            DB_USERNAME: ${DB_USERNAME:-postgres}
+            DB_DATABASE: ${DB_DATABASE:-trypost}
         volumes:
             - .:/var/www/html
             - app-vendor:/var/www/html/vendor
             - app-node-modules:/var/www/html/node_modules
         extra_hosts:
             - 'host.docker.internal:host-gateway'
-        depends_on:
-            pgsql:
-                condition: service_healthy
-            redis:
-                condition: service_healthy
         healthcheck:
             test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1/up']
             interval: 30s
@@ -42,6 +34,7 @@ services:
 
     pgsql:
         image: postgres:16-alpine
+        profiles: ['local-db']
         environment:
             POSTGRES_DB: ${DB_DATABASE:-trypost}
             POSTGRES_USER: ${DB_USERNAME:-postgres}
@@ -59,6 +52,7 @@ services:
 
     redis:
         image: redis:7-alpine
+        profiles: ['local-redis']
         command: redis-server --appendonly yes
         volumes:
             - redisdata:/data

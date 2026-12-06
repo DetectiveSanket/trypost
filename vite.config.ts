@@ -9,6 +9,9 @@ import { defineConfig } from 'vite';
 import { buildInfo } from './vite/build-info';
 
 export default defineConfig({
+    server: {
+        origin: 'http://localhost:5173',
+    },
     plugins: [
         laravel({
             input: ['resources/js/app.ts', 'resources/css/app.css'],
