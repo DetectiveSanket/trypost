@@ -10,7 +10,11 @@ import { buildInfo } from './vite/build-info';
 
 export default defineConfig({
     server: {
+        cors: true,
         origin: 'http://localhost:5173',
+        hmr: {
+            host: 'localhost',
+        },
     },
     plugins: [
         laravel({
