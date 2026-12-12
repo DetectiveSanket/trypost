@@ -15,8 +15,8 @@ import {
 } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
+import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
-import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -86,6 +86,14 @@ const initialSelection = (): string[] =>
     props.reconnecting || props.identities.length === 1
         ? selectableKeys.value
         : [];
+
+const identityName = (identity: ConnectIdentity): string => {
+    if (!identity.name) {
+        return '';
+    }
+
+    return identity.name;
+};
 
 const form = useForm<{ identities: string[] }>({
     identities: initialSelection(),
@@ -332,11 +340,15 @@ const identityCardClass = (identity: ConnectIdentity): string =>
                             :data-selected="isSelected(identity)"
                             :data-locked="identity.locked"
                         >
-                            <Avatar
+                            <ChannelAvatar
+                                :platform="identity.platform"
                                 :src="identity.avatar"
-                                :name="identity.name ?? ''"
-                                class="size-12 shrink-0 rounded-full"
-                                fallback-class="rounded-full"
+                                :name="identityName(identity)"
+                                :size="44"
+                                :badge="false"
+                                :reserve-space="false"
+                                shape="round"
+                                avatar-class="size-12"
                             />
                             <span class="flex min-w-0 flex-1 flex-col">
                                 <span

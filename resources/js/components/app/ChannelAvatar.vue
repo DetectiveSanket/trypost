@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import VerifiedBadge from '@/components/app/VerifiedBadge.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
@@ -11,6 +11,10 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+    getPlatformLabel,
+    getPlatformLogo,
+} from '@/composables/usePlatformLogo';
 import { cn } from '@/lib/utils';
 import type { VerifiedBadge as VerifiedBadgeType } from '@/types/app/social-account';
 import { isConnectionLost, type SocialAccountStatusValue } from '@/types/social-account-status';
@@ -140,23 +144,108 @@ const ringClasses: Record<ChannelAvatarRing, string> = {
 };
 
 const disconnected = computed(() => isConnectionLost(props.status));
+
+const imageFailed = ref(false);
+
+watch(
+    () => props.src,
+    () => {
+        imageFailed.value = false;
+    },
+);
+
+const handleImageError = (): void => {
+    imageFailed.value = true;
+};
+
+const showAvatarImage = computed((): boolean => {
+    if (!props.src) {
+        return false;
+    }
+
+    return !imageFailed.value;
+});
+
+const showCornerBadge = computed((): boolean => {
+    if (!props.badge) {
+        return false;
+    }
+
+    return showAvatarImage.value;
+});
+
+const wrapperClass = computed((): string => {
+    if (props.reserveSpace && props.badge) {
+        return cn('relative inline-flex shrink-0', spec.value.reserve);
+    }
+
+    return 'relative inline-flex shrink-0';
+});
+
+const shapeClass = computed((): string => {
+    if (props.shape === 'round') {
+        return 'rounded-full';
+    }
+
+    return '';
+});
+
+const avatarTileClass = computed((): string =>
+    cn(spec.value.avatar, shapeClass.value, props.avatarClass),
+);
+
+const logoTileClass = computed((): string =>
+    cn(
+        'inline-flex shrink-0 overflow-hidden',
+        spec.value.avatar,
+        shapeClass.value,
+        props.avatarClass,
+    ),
+);
+
+const platformLogo = computed((): string => getPlatformLogo(props.platform));
+const platformLabel = computed((): string => getPlatformLabel(props.platform));
+
+const verifiedTestId = computed((): string => {
+    if (props.accountId) {
+        return `channel-avatar-verified-${props.accountId}`;
+    }
+
+    return 'channel-avatar-verified';
+});
+
+const disconnectedTestId = computed((): string => {
+    if (props.accountId) {
+        return `channel-avatar-disconnected-${props.accountId}`;
+    }
+
+    return 'channel-avatar-disconnected';
+});
 </script>
 
 <template>
-    <span
-        :class="[
-            'relative inline-flex shrink-0',
-            reserveSpace && badge ? spec.reserve : '',
-        ]"
-    >
+    <span :class="wrapperClass">
         <Avatar
+            v-if="showAvatarImage"
             :src="src"
             :name="name"
-            :class="cn(spec.avatar, shape === 'round' && 'rounded-full', avatarClass)"
+            :class="avatarTileClass"
             :fallback-class="['bg-secondary font-bold', spec.fallback]"
+            @error="handleImageError"
         />
+        <span
+            v-else
+            :class="logoTileClass"
+            data-testid="channel-avatar-platform-fallback"
+        >
+            <img
+                :src="platformLogo"
+                :alt="platformLabel"
+                class="aspect-square size-full object-cover"
+            />
+        </span>
         <PlatformLogo
-            v-if="badge"
+            v-if="showCornerBadge"
             :platform="platform"
             :size="spec.badge"
             :ring="ring"
@@ -167,11 +256,7 @@ const disconnected = computed(() => isConnectionLost(props.status));
             v-if="verified"
             :badge="verified"
             :class="['absolute z-10 rounded-full bg-white', spec.verified]"
-            :data-testid="
-                accountId
-                    ? `channel-avatar-verified-${accountId}`
-                    : 'channel-avatar-verified'
-            "
+            :data-testid="verifiedTestId"
         />
         <TooltipProvider v-if="disconnected" :delay-duration="200">
             <Tooltip>
@@ -184,11 +269,7 @@ const disconnected = computed(() => isConnectionLost(props.status));
                             spec.dot,
                             ringClasses[ring],
                         ]"
-                        :data-testid="
-                            accountId
-                                ? `channel-avatar-disconnected-${accountId}`
-                                : 'channel-avatar-disconnected'
-                        "
+                        :data-testid="disconnectedTestId"
                     />
                 </TooltipTrigger>
                 <TooltipContent>
